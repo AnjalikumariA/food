@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YumMood - The Magic Food Finder</title>
+    
+    <style>
+        /* CSS STYLING */
+        body {
+            background-color: #FFF9E1;
+            font-family: 'Poppins', sans-serif, "Arial";
+            margin: 0;
+            text-align: center;
+            color: #4E342E;
+        }
+
+        .top-bar {
+            background: #FF5252;
+            padding: 50px 20px;
+            color: white;
+            border-bottom: 8px solid #D32F2F;
+            border-radius: 0 0 50px 50px;
+        }
+
+        .mood-container {
+            margin-top: 30px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #ccc;
+            transition: 0.2s;
+        }
+
+        .btn:hover { background: #FFD740; }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #ccc;
+        }
+
+        .food-gallery {
+            display: flex;
+            justify-content: center;
+            padding: 40px;
+            min-height: 450px;
+        }
+
+        .food-card {
+            display: none; /* Cards hidden by default */
+            background: white;
+            width: 320px;
+            padding: 20px;
+            border-radius: 40px;
+            border: 4px solid #FFD740;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+        }
+
+        .food-card img {
+            width: 100%;
+            border-radius: 30px;
+            height: 200px;
+            object-fit: cover;
+        }
+
+        .order-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 15px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        /* The Surprise Modal (Pop-up) */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0; top: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+        }
+
+        .modal-content {
+            background: white;
+            margin: 15% auto;
+            padding: 40px;
+            border-radius: 30px;
+            width: 320px;
+            border: 6px solid #FFD740;
+            position: relative;
+            animation: bounceIn 0.5s;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            70% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .coupon {
+            background: #FFEB3B;
+            padding: 10px;
+            margin-top: 15px;
+            border: 2px dashed #F44336;
+            font-weight: bold;
+        }
+
+        .close {
+            position: absolute;
+            right: 20px; top: 10px;
+            font-size: 28px;
+            cursor: pointer;
+        }
+
+        .pop-in {
+            display: block;
+            animation: pop 0.4s ease-out;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <section class="top-bar">
+        <h1>🍕 YumMood 🍓</h1>
+        <p>How are you feeling? Pick a mood to see the magic!</p>
+        
+        <div class="mood-container">
+            <button class="btn" onclick="filterFood('tired')">😴 Tired</button>
+            <button class="btn" onclick="filterFood('happy')">😁 Happy</button>
+            <button class="btn" onclick="filterFood('stressed')">🤯 Stressed</button>
+        </div>
+    </section>
+
+    <div class="food-gallery">
+        <div class="food-card tired">
+            <img src="https://images.unsplash.com/photo-1497034825429-c343d7c6a68f?auto=format&fit=crop&w=400" alt="Coffee">
+            <h3>Nitro Cold Brew</h3>
+            <p>A massive caffeine hit to restart your brain! Ready to work?</p>
+            <button class="order-btn" onclick="openSurprise('energy')">Grab Energy</button>
+        </div>
+
+        <div class="food-card happy">
+            <img src="https://images.unsplash.com/photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=400" alt="Cake">
+            <h3>Rainbow Delight</h3>
+            <p>Celebrate your amazing mood with sugar and sparkles!</p>
+            <button class="order-btn" onclick="openSurprise('happy')">Party Time</button>
+        </div>
+
+        <div class="food-card stressed">
+            <img src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400" alt="Pizza">
+            <h3>The Healing Pizza</h3>
+            <p>Extra cheese makes every problem disappear. Relax and eat!</p>
+            <button class="order-btn" onclick="openSurprise('stressed')">I Need This</button>
+        </div>
+    </div>
+
+    <div id="orderModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        // JAVASCRIPT LOGIC
+        function filterFood(mood) {
+            // Hide all cards
+            const cards = document.querySelectorAll('.food-card');
+            cards.forEach(card => {
+                card.style.display = 'none';
+                card.classList.remove('pop-in');
+            });
+
+            // Find and show the card that matches the mood
+            const selected = document.querySelector('.' + mood);
+            if (selected) {
+                selected.style.display = 'block';
+                selected.classList.add('pop-in');
+            }
+        }
+
+        function openSurprise(type) {
+            const modal = document.getElementById("orderModal");
+            const body = document.getElementById("modal-body");
+            let text = "";
+
+            if (type === 'energy') {
+                text = `<h2>⚡ Level Up!</h2>
+                        <p>You've unlocked a <b>Super Caffeine Boost!</b></p>
+                        <div class="coupon">SECRET CODE: WAKEUP100</div>`;
+            } else if (type === 'happy') {
+                text = `<h2>🌈 Party Mode!</h2>
+                        <p>Your smile just earned you a <b>Free Donut</b>!</p>
+                        <div class="coupon">CODE: SMILE50</div>`;
+            } else {
+                text = `<h2>🍕 Stress Vanished!</h2>
+                        <p>Double Cheese has been added to your order for free!</p>
+                        <div class="coupon">CODE: CALM-PIZZA</div>`;
+            }
+
+            body.innerHTML = text;
+            modal.style.display = "block";
+        }
+
+        function closeModal() {
+            document.getElementById("orderModal").style.display = "none";
+        }
+
+        // Close if user clicks outside the modal
+        window.onclick = function(event) {
+            const modal = document.getElementById("orderModal");
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+    </script>
+</body>
+</html>
